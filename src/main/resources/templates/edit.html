@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="ja" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>編集</title>
+    <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+    <main class="container">
+        <h1 class="page-title">編集</h1>
+        <form th:action="@{/todos/{id}/confirm(id=${todo.id})}" th:object="${todo}" method="post">
+            <div class="form-row">
+                <label for="title" class="form-label">やること</label>
+                <input type="text" th:field="*{title}" class="form-input">
+            </div>
+            <div class="form-row">
+                <label for="detail" class="form-label">メモ</label>
+                <input type="text" th:field="*{detail}" class="form-input">
+            </div>
+            <div class="form-row">
+                <label for="category" class="form-label">ジャンル</label>
+                <select th:field="*{category}" class="form-input">
+                    <option value=""></option>
+                    <option value="デザイン">デザイン</option>
+                    <option value="マーケティング">マーケティング</option>
+                    <option value="プログラミング">プログラミング</option>
+                    <option value="資格">資格</option>
+                    <option value="就職活動">就職活動</option>
+                </select>
+            </div>
+            <div class="form-row">
+                <label for="priority" class="form-label">優先度</label>
+                <select th:field="*{priority}" class="form-input">
+                    <option value=""></option>
+                    <option value="1">高</option>
+                    <option value="2">中</option>
+                    <option value="3">低</option>
+                </select>
+            </div>
+            <div class="form-row">
+                <label for="dueDate" class="form-label">期限</label>
+                <input type="date" th:field="*{dueDate}" class="form-input">
+            </div>
+            <div class="form-row">
+                <label for="completed" class="form-label">完了</label>
+                <input type="checkbox" id="completed" th:field="*{completed}">
+            </div>
+            <button type="submit" class="btn">確認する</button>
+            <a th:href="@{/todos}" class="btn sub">一覧へ</a>
+        </form>
+    </main>
+</body>
+</html>

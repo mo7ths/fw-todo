@@ -8,7 +8,9 @@
 </head>
 <body>
     <main class="container">
+        <p class="flash" th:if="${message != null}" th:text="${message}"></p>
         <h1 class="page-title">一覧</h1>
+        <p><a th:href="@{/todos/new}" class="btn">新規登録</a></p>
         <p th:if="${#lists.isEmpty(todos)}">まだ1件も登録されていません</p>
         <table class="todo-table" th:unless="${#lists.isEmpty(todos)}">
             <thead>
@@ -18,6 +20,7 @@
                     <th>優先度</th>
                     <th>期限</th>
                     <th>状態</th>
+                    <th>操作</th>
                 </tr>
             </thead>
             <tbody>
@@ -27,6 +30,7 @@
                     <td th:text="${todo.priority == 1 ? '高' : (todo.priority == 2 ? '中' : '低')}"></td>
                     <td th:text="${todo.dueDate != null ? #temporals.format(todo.dueDate, 'yyyy-MM-dd') : '（入力なし）'}"></td>
                     <td th:text="${todo.completed ? '完了' : '未完了'}"></td>
+                    <td><a th:href="@{/todos/{id}/edit(id=${todo.id})}" class="link">編集</a></td>
                 </tr>
             </tbody>
         </table>
