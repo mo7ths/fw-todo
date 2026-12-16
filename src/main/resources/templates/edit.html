@@ -13,10 +13,12 @@
             <div class="form-row">
                 <label for="title" class="form-label">やること</label>
                 <input type="text" th:field="*{title}" class="form-input">
+                <p class="error" th:if="${#fields.hasErrors('title')}" th:errors="*{title}"></p>
             </div>
             <div class="form-row">
                 <label for="detail" class="form-label">メモ</label>
                 <input type="text" th:field="*{detail}" class="form-input">
+                <p class="error" th:if="${#fields.hasErrors('detail')}" th:errors="*{detail}"></p>
             </div>
             <div class="form-row">
                 <label for="category" class="form-label">ジャンル</label>
@@ -28,6 +30,7 @@
                     <option value="資格">資格</option>
                     <option value="就職活動">就職活動</option>
                 </select>
+                <p class="error" th:if="${#fields.hasErrors('category')}" th:errors="*{category}"></p>
             </div>
             <div class="form-row">
                 <label for="priority" class="form-label">優先度</label>
@@ -37,6 +40,7 @@
                     <option value="2">中</option>
                     <option value="3">低</option>
                 </select>
+                <p class="error" th:if="${#fields.hasErrors('priority')}" th:errors="*{priority}"></p>
             </div>
             <div class="form-row">
                 <label for="dueDate" class="form-label">期限</label>
