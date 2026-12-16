@@ -53,9 +53,20 @@ body {
 .search-bar {
     display: flex;
     flex-wrap: wrap;
-    align-items: end;
+    align-items: center;
     gap: 12px;
     margin-bottom: 20px;
+}
+
+.search-bar > div {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+}
+
+.search-bar input[type="text"],
+.search-bar select {
+    height: 32px;
 }
 
 .form-row {

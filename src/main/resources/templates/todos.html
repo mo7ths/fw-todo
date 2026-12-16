@@ -4,12 +4,35 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>一覧</title>
-    <link rel="stylesheet" href="/css/style.css">
+    <link rel="stylesheet" href="/css/style.css" th:href="@{/css/style.css(v=${#dates.createNow().time})}">
 </head>
 <body>
     <main class="container">
         <p class="flash" th:if="${message != null}" th:text="${message}"></p>
         <h1 class="page-title">一覧</h1>
+        <form th:action="@{/todos}" method="get" class="search-bar">
+            <div>
+                <label for="keyword">やることの名前</label>
+                <input type="text" id="keyword" name="keyword" th:value="${keyword}">
+            </div>
+            <div>
+                <label for="category">ジャンル</label>
+                <select id="category" name="category">
+                    <option value="" th:selected="${category == ''}">すべて</option>
+                    <option value="デザイン" th:selected="${category == 'デザイン'}">デザイン</option>
+                    <option value="マーケティング" th:selected="${category == 'マーケティング'}">マーケティング</option>
+                    <option value="プログラミング" th:selected="${category == 'プログラミング'}">プログラミング</option>
+                    <option value="資格" th:selected="${category == '資格'}">資格</option>
+                    <option value="就職活動" th:selected="${category == '就職活動'}">就職活動</option>
+                </select>
+            </div>
+            <input type="hidden" name="order" th:value="${order}">
+            <button type="submit" class="btn">絞り込む</button>
+        </form>
+        <div class="search-bar">
+            <a th:href="@{/todos(keyword=${keyword},category=${category},order='asc')}" class="link">期限が近い順</a>
+            <a th:href="@{/todos(keyword=${keyword},category=${category},order='desc')}" class="link">期限が遠い順</a>
+        </div>
         <p><a th:href="@{/todos/new}" class="btn">新規登録</a></p>
         <p th:if="${#lists.isEmpty(todos)}">まだ1件も登録されていません</p>
         <table class="todo-table" th:unless="${#lists.isEmpty(todos)}">
