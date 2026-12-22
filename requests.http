@@ -9,6 +9,17 @@ Content-Type: application/json
   "dueDate": "2026-12-31"
 }
 
+### 1. 1件登録する
+POST http://localhost:8080/api/todos
+Content-Type: application/json
+
+{
+  "title": "時間のテスト",
+  "category": "プログラミング",
+  "priority": 2,
+  "dueDate": "2026-12-31"
+}
+
 ### 2. 1件取得する
 GET http://localhost:8080/api/todos/1
 
@@ -27,3 +38,6 @@ Content-Type: application/json
 
 ### 4. 1件削除する
 DELETE http://localhost:8080/api/todos/6
+
+### 5. 祝日を直接取ってくる
+GET https://holidays-jp.github.io/api/v1/date.json
