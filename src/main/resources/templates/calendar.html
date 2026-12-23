@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="ja" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>カレンダー</title>
+    <link rel="stylesheet" href="/css/style.css?v=calendar-3">
+</head>
+<body>
+    <main class="container">
+        <h1 class="page-title" th:text="|${selected.year}年${selected.monthValue}月|">カレンダー</h1>
+        <nav class="calendar-navigation" aria-label="月の移動">
+            <a class="link" th:href="@{/calendar(year=${previous.year},month=${previous.monthValue})}">前の月</a>
+            <a class="link" th:href="@{/calendar(year=${next.year},month=${next.monthValue})}">次の月</a>
+        </nav>
+        <table class="calendar-table" th:attr="data-from=${selected.atDay(1)},data-to=${selected.atEndOfMonth()}">
+            <thead>
+                <tr><th scope="col">日</th><th scope="col">月</th><th scope="col">火</th><th scope="col">水</th><th scope="col">木</th><th scope="col">金</th><th scope="col">土</th></tr>
+            </thead>
+            <tbody>
+                <tr th:each="week : ${weeks}">
+                    <td th:each="date : ${week}" th:attr="data-date=${date}" th:text="${date != null ? date.dayOfMonth : ''}"></td>
+                </tr>
+            </tbody>
+        </table>
+    </main>
+</body>
+</html>
