@@ -4,6 +4,7 @@ import java.time.LocalDate;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import org.springframework.format.annotation.DateTimeFormat;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
@@ -17,16 +18,20 @@ public class HolidayApiController {
     }
 
     @GetMapping("/api/holidays")
-    public Map<String, String> holidays(
+    public ResponseEntity<Map<String, String>> holidays(
             @RequestParam(name = "from", required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
             @RequestParam(name = "to", required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to) {
         Map<String, String> result = new LinkedHashMap<>();
-        holidayClient.getHolidays().forEach((date, name) -> {
+        var holidays = holidayClient.getHolidays();
+        if (holidays.isEmpty()) {
+            return ResponseEntity.ok().header("X-Holidays-Unavailable", "true").body(result);
+        }
+        holidays.get().forEach((date, name) -> {
             LocalDate day = LocalDate.parse(date);
             if ((from == null || !day.isBefore(from)) && (to == null || !day.isAfter(to))) {
                 result.put(date, name);
             }
         });
-        return result;
+        return ResponseEntity.ok(result);
     }
 }
