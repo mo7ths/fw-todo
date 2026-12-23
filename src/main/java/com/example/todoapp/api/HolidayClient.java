@@ -29,4 +29,11 @@ public class HolidayClient {
             return Optional.empty();
         }
     }
+
+    public HolidayFetchResult fetchHolidays() {
+        return new HolidayFetchResult(getHolidays()
+                .orElseThrow(() -> new IllegalStateException("祝日を取得できませんでした")));
+    }
+
+    public record HolidayFetchResult(Map<String, String> holidays) {}
 }
