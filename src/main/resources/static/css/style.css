@@ -132,7 +132,21 @@ body {
 .calendar-navigation {
     display: flex;
     justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 12px;
     margin-bottom: 16px;
+}
+
+.calendar-navigation-group {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.calendar-todo {
+    display: block;
+    color: inherit;
+    overflow-wrap: anywhere;
 }
 
 .calendar-table {
@@ -172,4 +186,20 @@ body {
 
 .calendar-table td:not([data-date]) {
     background: #f9fafb;
+}
+
+.calendar-table td.saturday {
+    background: #eff6ff;
+}
+
+.calendar-table td.sunday {
+    background: #fff1f2;
+}
+
+.calendar-table td.holiday {
+    background: #fef9e7;
+}
+
+.calendar-table .overdue {
+    color: #b91c1c;
 }

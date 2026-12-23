@@ -39,6 +39,7 @@ Content-Type: application/json
 ### 4. 1件削除する
 DELETE http://localhost:8080/api/todos/6
 
+
 ### 5. 祝日を直接取ってくる
 GET https://holidays-jp.github.io/api/v1/date.json
 
@@ -47,3 +48,72 @@ GET http://localhost:8080/api/holidays
 
 ### 7. 
 http://localhost:8080/api/todos?from=2026-12-01&to=2026-12-31
+
+### 就職活動：応募書類
+POST http://localhost:8080/api/todos
+Content-Type: application/json
+
+{
+  "title": "応募企業に合わせて履歴書を仕上げる",
+  "category": "就職活動",
+  "priority": 1,
+  "dueDate": "2026-12-25"
+}
+
+### 就職活動：企業研究
+POST http://localhost:8080/api/todos
+Content-Type: application/json
+
+{
+  "title": "応募企業の事業と市場を調べる",
+  "category": "マーケティング",
+  "priority": 2,
+  "dueDate": "2026-12-25"
+}
+
+### 就職活動：作品集
+POST http://localhost:8080/api/todos
+Content-Type: application/json
+
+{
+  "title": "作品集に載せる制作物を選ぶ",
+  "category": "デザイン",
+  "priority": 3,
+  "dueDate": "2026-12-25"
+}
+
+### 6. MCPの窓口を確かめる
+POST http://localhost:8080/mcp 
+
+### 7. 窓口と会話を始める
+POST http://localhost:8080/mcp
+Content-Type: application/json
+Accept: application/json, text/event-stream
+
+{
+  "jsonrpc": "2.0",
+  "id": 1,
+  "method": "initialize",
+  "params": {
+    "protocolVersion": "2025-06-18",
+    "capabilities": {},
+    "clientInfo": { "name": "requests.http", "version": "1.0" }
+  }
+}
+
+### 8. 道具の一覧をもらう
+POST http://localhost:8080/mcp
+Content-Type: application/json
+Accept: application/json, text/event-stream
+Mcp-Session-Id: 470941cd-c013-47f3-96e0-b6187999c5be
+
+{ "jsonrpc": "2.0", "id": 2, "method": "tools/list", "params": {} }
+
+### 9. 道具を1つ呼んでみる
+POST http://localhost:8080/mcp
+Content-Type: application/json
+Accept: application/json, text/event-stream
+Mcp-Session-Id: 470941cd-c013-47f3-96e0-b6187999c5be
+
+{ "jsonrpc": "2.0", "id": 3, "method": "tools/call",
+  "params": { "name": "list_todos", "arguments": {} } }

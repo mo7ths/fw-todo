@@ -33,7 +33,7 @@
             <a th:href="@{/todos(keyword=${keyword},category=${category},order='asc')}" class="link">期限が近い順</a>
             <a th:href="@{/todos(keyword=${keyword},category=${category},order='desc')}" class="link">期限が遠い順</a>
         </div>
-        <p><a th:href="@{/todos/new}" class="btn">新規登録</a></p>
+        <p><a th:href="@{/todos/new}" class="btn">新規登録</a> <a th:href="@{/calendar}" class="btn sub">カレンダーで見る</a></p>
         <p th:if="${#lists.isEmpty(todos)}">まだ1件も登録されていません</p>
         <table class="todo-table" th:unless="${#lists.isEmpty(todos)}">
             <thead>
