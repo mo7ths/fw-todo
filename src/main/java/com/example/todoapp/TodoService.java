@@ -22,7 +22,23 @@ public class TodoService {
     }
 
     public List<Todo> search(String keyword, String category, String order, LocalDate from, LocalDate to) {
-        return todoMapper.search(keyword, category, order, from, to);
+        return todoMapper.search(keyword, category, order, from, to, true);
+    }
+
+    public List<Todo> search(String keyword, String category, String order, boolean includeCompleted) {
+        return todoMapper.search(keyword, category, order, null, null, includeCompleted);
+    }
+
+    public long countForList(String keyword, String category, boolean includeCompleted, boolean trash) {
+        return todoMapper.countForList(keyword, category, includeCompleted, trash);
+    }
+
+    public List<Todo> searchPage(String keyword, String category, String order, boolean includeCompleted, boolean trash, long offset) {
+        return todoMapper.searchPage(keyword, category, order, includeCompleted, trash, offset);
+    }
+
+    public List<Todo> searchForCsv(String keyword, String category, String order, boolean includeCompleted) {
+        return todoMapper.searchPage(keyword, category, order, includeCompleted, false, null);
     }
 
     public Todo findById(Long id) {
@@ -42,5 +58,13 @@ public class TodoService {
     public void delete(Long id) {
         todoMapper.deleteById(id);
         log.info("削除 id={}", id);
+    }
+
+    public boolean restore(Long id) {
+        return todoMapper.restoreById(id) > 0;
+    }
+
+    public boolean togglePin(Long id) {
+        return todoMapper.togglePin(id) > 0;
     }
 }

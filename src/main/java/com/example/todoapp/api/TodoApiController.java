@@ -5,12 +5,16 @@ import com.example.todoapp.TodoService;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import java.net.URI;
+import java.nio.charset.StandardCharsets;
 import java.time.LocalDate;
+import java.time.format.DateTimeFormatter;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.MediaType;
 import org.springframework.http.ProblemDetail;
 import org.springframework.http.ResponseEntity;
 import org.springframework.validation.BindingResult;
@@ -41,6 +45,55 @@ public class TodoApiController {
         return todoService.search(keyword, category, order, from, to).stream()
                 .map(TodoDto::from)
                 .toList();
+    }
+
+    @GetMapping("/api/todos.csv")
+    public ResponseEntity<byte[]> csv(
+            @RequestParam(name = "keyword", defaultValue = "") String keyword,
+            @RequestParam(name = "category", defaultValue = "") String category,
+            @RequestParam(name = "order", defaultValue = "asc") String order,
+            @RequestParam(name = "includeCompleted", defaultValue = "false") List<String> completedValues) {
+        order = "desc".equals(order) ? "desc" : "asc";
+        boolean includeCompleted = completedValues.contains("true");
+        List<Todo> todos = todoService.searchForCsv(keyword, category, order, includeCompleted);
+        StringBuilder csv = new StringBuilder("\uFEFF");
+        appendCsvRow(csv, "印", "やること", "ジャンル", "優先度", "期限", "状態", "メモ");
+        for (Todo todo : todos) {
+            String priority = todo.getPriority() == null ? "" : switch (todo.getPriority()) {
+                case 1 -> "★ 高";
+                case 2 -> "中";
+                default -> "低";
+            };
+            String status = Boolean.TRUE.equals(todo.getCompleted()) ? "完了" : "未完了";
+            if (Boolean.TRUE.equals(todo.getCompleted()) && todo.getCompletedAt() != null) {
+                status += "（" + todo.getCompletedAt().format(DateTimeFormatter.ISO_LOCAL_DATE) + "）";
+            }
+            appendCsvRow(csv, Boolean.TRUE.equals(todo.getPinned()) ? "あり" : "なし",
+                    todo.getTitle(), todo.getCategory(), priority,
+                    todo.getDueDate() == null ? "（入力なし）" : todo.getDueDate().toString(),
+                    status, todo.getDetail());
+        }
+        return ResponseEntity.ok()
+                .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=\"todos.csv\"")
+                .contentType(MediaType.parseMediaType("text/csv;charset=UTF-8"))
+                .body(csv.toString().getBytes(StandardCharsets.UTF_8));
+    }
+
+    private static void appendCsvRow(StringBuilder csv, String... cells) {
+        for (int i = 0; i < cells.length; i++) {
+            if (i > 0) csv.append(',');
+            String cell = cells[i] == null ? "" : cells[i];
+            int pos = 0;
+            while (pos < cell.length() && (Character.isWhitespace(cell.charAt(pos))
+                    || Character.isSpaceChar(cell.charAt(pos)) || Character.isISOControl(cell.charAt(pos))
+                    || cell.charAt(pos) == '\uFEFF')) pos++;
+            if ((!cell.isEmpty() && Character.isISOControl(cell.charAt(0)))
+                    || (pos < cell.length() && "=+-@＝＋－＠".indexOf(cell.charAt(pos)) >= 0)) {
+                cell = "'" + cell;
+            }
+            csv.append('"').append(cell.replace("\"", "\"\"")).append('"');
+        }
+        csv.append("\r\n");
     }
 
     @GetMapping("/api/todos/{id}")

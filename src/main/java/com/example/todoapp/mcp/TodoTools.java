@@ -6,9 +6,12 @@ import com.example.todoapp.api.HolidayClient;
 import com.example.todoapp.api.TodoDto;
 import java.time.DayOfWeek;
 import java.time.LocalDate;
+import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
+import java.util.TreeMap;
 import java.util.stream.Collectors;
 import org.springframework.ai.mcp.annotation.McpTool;
 import org.springframework.ai.mcp.annotation.McpToolParam;
@@ -36,6 +39,26 @@ public class TodoTools {
                 .map(TodoDto::from)
                 .toList();
     }
+
+    @McpTool(name = "summarize_week", description = "期限の期間に含まれるやることを数え、合計・ジャンル別の件数・未完了の期限切れ件数を要約する。省略した開始日または終了日は制限しない")
+    public WeekSummary summarizeWeek(
+            @McpToolParam(required = false, description = "期限の開始日（yyyy-MM-dd、省略可）") String from,
+            @McpToolParam(required = false, description = "期限の終了日（yyyy-MM-dd、省略可）") String to) {
+        LocalDate fromDate = from == null ? null : LocalDate.parse(from);
+        LocalDate toDate = to == null ? null : LocalDate.parse(to);
+        if (fromDate != null && toDate != null && fromDate.isAfter(toDate)) {
+            throw new IllegalArgumentException("開始日は終了日以前にしてください");
+        }
+        List<Todo> todos = todoService.search(null, null, "asc", fromDate, toDate);
+        Map<String, Long> byCategory = todos.stream().collect(Collectors.groupingBy(
+                Todo::getCategory, TreeMap::new, Collectors.counting()));
+        LocalDate today = LocalDate.now(ZoneId.of("Asia/Tokyo"));
+        long overdue = todos.stream().filter(todo -> todo.getDueDate() != null
+                && todo.getDueDate().isBefore(today) && !Boolean.TRUE.equals(todo.getCompleted())).count();
+        return new WeekSummary(todos.size(), byCategory, overdue);
+    }
+
+    public record WeekSummary(long total, Map<String, Long> byCategory, long overdue) {}
 
     @McpTool(name = "get_todo", description = "やることを1件返す")
     public TodoDto getTodo(@McpToolParam(required = true, description = "やることのID") Long id) {

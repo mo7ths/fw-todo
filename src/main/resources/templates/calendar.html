@@ -4,22 +4,28 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>カレンダー</title>
-    <link rel="stylesheet" href="/css/style.css?v=calendar-6">
+    <script src="/js/theme.js?v=2"></script>
+    <link rel="stylesheet" href="/css/style.css?v=theme-2">
 </head>
 <body>
     <main class="container">
-        <h1 class="page-title" th:text="|${selected.year}年${selected.monthValue}月|">カレンダー</h1>
+        <h1 class="page-title" th:if="${!weekView}" th:text="|${selected.year}年${selected.monthValue}月|">カレンダー</h1>
+        <h1 class="page-title" th:if="${weekView}" th:text="|${#temporals.format(rangeStart, 'yyyy年M月d日')}〜${#temporals.format(rangeEnd, 'yyyy年M月d日')}|">カレンダー</h1>
         <nav class="calendar-navigation" aria-label="カレンダーの操作">
             <div class="calendar-navigation-group">
-                <a class="link" th:href="@{/calendar(year=${previous.year},month=${previous.monthValue})}">前の月</a>
-                <a class="link" th:href="@{/calendar(year=${next.year},month=${next.monthValue})}">次の月</a>
+                <a th:unless="${weekView}" class="link" th:href="@{/calendar(year=${previous.year},month=${previous.monthValue})}">前の月</a>
+                <a th:unless="${weekView}" class="link" th:href="@{/calendar(year=${next.year},month=${next.monthValue})}">次の月</a>
+                <a th:if="${weekView}" class="link" th:href="@{/calendar(view='week',date=${anchor.minusWeeks(1)})}">前の週</a>
+                <a th:if="${weekView}" class="link" th:href="@{/calendar(view='week',date=${anchor.plusWeeks(1)})}">次の週</a>
+                <a th:unless="${weekView}" class="link" th:href="@{/calendar(view='week',date=${anchor})}">週表示</a>
+                <a th:if="${weekView}" class="link" th:href="@{/calendar(year=${selected.year},month=${selected.monthValue})}">月表示</a>
             </div>
             <div class="calendar-navigation-group">
                 <a class="link" th:href="@{/todos}">表で見る</a>
                 <a class="btn" th:href="@{/todos/new}">新規登録</a>
             </div>
         </nav>
-        <table class="calendar-table" th:attr="data-from=${selected.atDay(1)},data-to=${selected.atEndOfMonth()}">
+        <table class="calendar-table" th:attr="data-from=${rangeStart},data-to=${rangeEnd},data-view=${weekView ? 'week' : 'month'}">
             <thead>
                 <tr><th scope="col">日</th><th scope="col">月</th><th scope="col">火</th><th scope="col">水</th><th scope="col">木</th><th scope="col">金</th><th scope="col">土</th></tr>
             </thead>
@@ -52,7 +58,8 @@
                 });
                 todosByDate.forEach((items, date) => {
                     const cell = cells.get(date);
-                    items.slice(0, 3).forEach(todo => {
+                    const visible = table.dataset.view === 'week' ? items : items.slice(0, 3);
+                    visible.forEach(todo => {
                         const title = document.createElement('a');
                         title.classList.add('calendar-todo');
                         title.href = `/todos/${encodeURIComponent(todo.id)}/edit`;
@@ -62,7 +69,7 @@
                         }
                         cell.appendChild(title);
                     });
-                    if (items.length > 3) {
+                    if (table.dataset.view !== 'week' && items.length > 3) {
                         const more = document.createElement('div');
                         more.textContent = `ほか ${items.length - 3}件`;
                         cell.appendChild(more);
@@ -95,6 +102,24 @@
             }
         }
 
+        async function loadWeather() {
+            try {
+                const res = await fetch(`/api/weather?${params}`);
+                if (!res.ok) return;
+                const weather = await res.json();
+                Object.entries(weather).forEach(([date, forecast]) => {
+                    const cell = cells.get(date);
+                    if (cell) {
+                        const description = document.createElement('div');
+                        description.textContent = `天気：${forecast}`;
+                        cell.appendChild(description);
+                    }
+                });
+            } catch (error) {
+                console.error('天気を取得できませんでした', error);
+            }
+        }
+
         cells.forEach((cell, date) => {
             const day = new Date(`${date}T00:00:00Z`).getUTCDay();
             if (day === 0) cell.classList.add('sunday');
@@ -102,6 +127,7 @@
         });
         loadTodos();
         loadHolidays();
+        loadWeather();
     </script>
 </body>
 </html>

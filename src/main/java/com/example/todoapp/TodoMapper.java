@@ -13,7 +13,20 @@ public interface TodoMapper {
                       @Param("category") String category,
                       @Param("order") String order,
                       @Param("from") LocalDate from,
-                      @Param("to") LocalDate to);
+                      @Param("to") LocalDate to,
+                      @Param("includeCompleted") boolean includeCompleted);
+
+    List<Todo> searchPage(@Param("keyword") String keyword,
+                          @Param("category") String category,
+                          @Param("order") String order,
+                          @Param("includeCompleted") boolean includeCompleted,
+                          @Param("trash") boolean trash,
+                          @Param("offset") Long offset);
+
+    long countForList(@Param("keyword") String keyword,
+                      @Param("category") String category,
+                      @Param("includeCompleted") boolean includeCompleted,
+                      @Param("trash") boolean trash);
 
     Todo findById(Long id);
 
@@ -22,4 +35,8 @@ public interface TodoMapper {
     void update(Todo todo);
 
     void deleteById(Long id);
+
+    int restoreById(Long id);
+
+    int togglePin(Long id);
 }

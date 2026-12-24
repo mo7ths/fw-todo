@@ -32,6 +32,8 @@ public class Todo {
     private LocalDate dueDate;
 
     private Boolean completed;
+    private LocalDateTime completedAt;
+    private Boolean pinned;
     private LocalDateTime createdAt;
     private LocalDateTime updatedAt;
 }

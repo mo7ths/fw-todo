@@ -4,12 +4,13 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>一覧</title>
-    <link rel="stylesheet" href="/css/style.css" th:href="@{/css/style.css(v=${#dates.createNow().time})}">
+    <script src="/js/theme.js?v=2"></script>
+    <link rel="stylesheet" href="/css/style.css?v=theme-4">
 </head>
 <body>
     <main class="container">
         <p class="flash" th:if="${message != null}" th:text="${message}"></p>
-        <h1 class="page-title">一覧</h1>
+        <h1 class="page-title" th:text="${trash ? 'ごみ箱' : '一覧'}">一覧</h1>
         <form th:action="@{/todos}" method="get" class="search-bar">
             <div>
                 <label for="keyword">やることの名前</label>
@@ -26,18 +27,31 @@
                     <option value="就職活動" th:selected="${category == '就職活動'}">就職活動</option>
                 </select>
             </div>
+            <div th:unless="${trash}">
+                <input type="checkbox" id="includeCompleted" name="includeCompleted" value="true" th:checked="${includeCompleted}">
+                <input type="hidden" name="includeCompleted" value="false">
+                <label for="includeCompleted">完了したものも表示する</label>
+            </div>
+            <input th:if="${trash}" type="hidden" name="trash" value="1">
             <input type="hidden" name="order" th:value="${order}">
             <button type="submit" class="btn">絞り込む</button>
         </form>
         <div class="search-bar">
-            <a th:href="@{/todos(keyword=${keyword},category=${category},order='asc')}" class="link">期限が近い順</a>
-            <a th:href="@{/todos(keyword=${keyword},category=${category},order='desc')}" class="link">期限が遠い順</a>
+            <a th:href="@{/todos(keyword=${keyword},category=${category},order='asc',includeCompleted=${includeCompleted},trash=${trash ? '1' : null})}" class="link">期限が近い順</a>
+            <a th:href="@{/todos(keyword=${keyword},category=${category},order='desc',includeCompleted=${includeCompleted},trash=${trash ? '1' : null})}" class="link">期限が遠い順</a>
         </div>
-        <p><a th:href="@{/todos/new}" class="btn">新規登録</a> <a th:href="@{/calendar}" class="btn sub">カレンダーで見る</a></p>
-        <p th:if="${#lists.isEmpty(todos)}">まだ1件も登録されていません</p>
+        <p class="todo-actions">
+            <a th:unless="${trash}" th:href="@{/todos/new}" class="btn">新規登録</a>
+            <a th:unless="${trash}" th:href="@{/calendar}" class="btn sub">カレンダーで見る</a>
+            <a th:unless="${trash}" th:href="@{/api/todos.csv(keyword=${keyword},category=${category},order=${order},includeCompleted=${includeCompleted})}" class="btn sub">CSVを書き出す</a>
+            <a th:unless="${trash}" th:href="@{/todos(trash=1)}" class="btn sub">ごみ箱を見る</a>
+            <a th:if="${trash}" th:href="@{/todos}" class="btn sub">一覧に戻る</a>
+        </p>
+        <p th:if="${#lists.isEmpty(todos)}">表示するものはありません</p>
         <table class="todo-table" th:unless="${#lists.isEmpty(todos)}">
             <thead>
                 <tr>
+                    <th th:unless="${trash}">印</th>
                     <th>やること</th>
                     <th>ジャンル</th>
                     <th>優先度</th>
@@ -47,16 +61,50 @@
                 </tr>
             </thead>
             <tbody>
-                <tr th:each="todo : ${todos}">
+                <tr th:each="todo : ${todos}" th:attr="data-due-date=${todo.dueDate},data-completed=${todo.completed}">
+                    <td th:unless="${trash}">
+                        <form th:action="@{/todos/{id}/pin(id=${todo.id})}" method="post">
+                            <input type="hidden" name="keyword" th:value="${keyword}">
+                            <input type="hidden" name="category" th:value="${category}">
+                            <input type="hidden" name="order" th:value="${order}">
+                            <input type="hidden" name="includeCompleted" th:value="${includeCompleted}">
+                            <input type="hidden" name="page" th:value="${currentPage}">
+                            <button type="submit" class="btn sub" th:text="${todo.pinned == true ? '印を外す' : '印を付ける'}"></button>
+                        </form>
+                    </td>
                     <td th:text="${todo.title}"></td>
                     <td th:text="${todo.category}"></td>
-                    <td th:text="${todo.priority == 1 ? '高' : (todo.priority == 2 ? '中' : '低')}"></td>
+                    <td><span th:if="${todo.priority == 1}" class="priority-mark" aria-hidden="true">★ </span><span th:text="${todo.priority == 1 ? '高' : (todo.priority == 2 ? '中' : '低')}"></span></td>
                     <td th:text="${todo.dueDate != null ? #temporals.format(todo.dueDate, 'yyyy-MM-dd') : '（入力なし）'}"></td>
-                    <td th:text="${todo.completed ? '完了' : '未完了'}"></td>
-                    <td><a th:href="@{/todos/{id}/edit(id=${todo.id})}" class="link">編集</a> <a th:href="@{/todos/{id}/delete(id=${todo.id})}" class="link">削除</a></td>
+                    <td>
+                        <span th:text="${todo.completed ? '完了' : '未完了'}"></span>
+                        <span th:if="${todo.completed and todo.completedAt != null}" th:text="|（${#temporals.format(todo.completedAt, 'yyyy-MM-dd')}）|"></span>
+                    </td>
+                    <td>
+                        <span th:unless="${trash}"><a th:href="@{/todos/{id}/edit(id=${todo.id})}" class="link">編集</a> <a th:href="@{/todos/{id}/delete(id=${todo.id})}" class="link">削除</a></span>
+                        <form th:if="${trash}" th:action="@{/todos/{id}/restore(id=${todo.id})}" method="post"><button type="submit" class="btn sub">戻す</button></form>
+                    </td>
                 </tr>
             </tbody>
         </table>
+        <nav th:if="${totalPages > 0}" aria-label="ページ">
+            <span th:each="pageNumber : ${#numbers.sequence(1, totalPages)}">
+                <span th:if="${pageNumber == currentPage}" th:text="${pageNumber}" aria-current="page"></span>
+                <a th:unless="${pageNumber == currentPage}" th:href="@{/todos(keyword=${keyword},category=${category},order=${order},includeCompleted=${includeCompleted},trash=${trash ? '1' : null},page=${pageNumber})}" th:text="${pageNumber}" class="link"></a>
+            </span>
+        </nav>
     </main>
+    <script>
+        const includeCompleted = document.getElementById('includeCompleted');
+        if (includeCompleted) includeCompleted.addEventListener('change', () => includeCompleted.form.requestSubmit());
+
+        const now = new Date();
+        const today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+        document.querySelectorAll('.todo-table tbody tr').forEach(row => {
+            if (row.dataset.dueDate && row.dataset.dueDate < today && row.dataset.completed !== 'true') {
+                row.classList.add('overdue');
+            }
+        });
+    </script>
 </body>
 </html>

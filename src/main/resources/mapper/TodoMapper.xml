@@ -1,11 +1,33 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
 <mapper namespace="com.example.todoapp.TodoMapper">
+    <sql id="listFilters">
+        <where>
+            <choose>
+                <when test="trash != null and trash">AND deleted_at IS NOT NULL</when>
+                <otherwise>AND deleted_at IS NULL</otherwise>
+            </choose>
+            <if test="(trash == null or !trash) and includeCompleted != null and !includeCompleted">
+                AND completed = FALSE
+            </if>
+            <if test="keyword != null and keyword != ''">
+                AND INSTR(title, #{keyword}) > 0
+            </if>
+            <if test="category != null and category != ''">
+                AND category = #{category}
+            </if>
+        </where>
+    </sql>
+
     <select id="search" resultType="com.example.todoapp.Todo">
         SELECT id, title, detail, category, priority,
-               due_date, completed, created_at, updated_at
+               due_date, completed, completed_at, pinned, created_at, updated_at
         FROM todos
         <where>
+            AND deleted_at IS NULL
+            <if test="includeCompleted != null and !includeCompleted">
+                AND completed = FALSE
+            </if>
             <if test="keyword != null and keyword != ''">
                 AND INSTR(title, #{keyword}) > 0
             </if>
@@ -26,11 +48,29 @@
         </choose>
     </select>
 
+    <select id="countForList" resultType="long">
+        SELECT COUNT(*) FROM todos
+        <include refid="listFilters"/>
+    </select>
+
+    <select id="searchPage" resultType="com.example.todoapp.Todo">
+        SELECT id, title, detail, category, priority,
+               due_date, completed, completed_at, pinned, created_at, updated_at
+        FROM todos
+        <include refid="listFilters"/>
+        ORDER BY pinned DESC, due_date
+        <choose>
+            <when test="order == 'desc'">DESC</when>
+            <otherwise>ASC</otherwise>
+        </choose>, id ASC
+        <if test="offset != null">LIMIT 10 OFFSET #{offset}</if>
+    </select>
+
     <select id="findById" parameterType="java.lang.Long" resultType="com.example.todoapp.Todo">
         SELECT id, title, detail, category, priority,
-               due_date, completed, created_at, updated_at
+               due_date, completed, completed_at, pinned, created_at, updated_at
         FROM todos
-        WHERE id = #{id}
+        WHERE id = #{id} AND deleted_at IS NULL
     </select>
 
     <insert id="insert" parameterType="com.example.todoapp.Todo" useGeneratedKeys="true" keyProperty="id">
@@ -45,12 +85,27 @@
             category = #{category},
             priority = #{priority},
             due_date = #{dueDate},
+            completed_at = CASE
+                WHEN #{completed} = FALSE THEN NULL
+                WHEN completed = FALSE AND #{completed} = TRUE THEN CURRENT_TIMESTAMP
+                ELSE completed_at
+            END,
             completed = #{completed}
-        WHERE id = #{id}
+        WHERE id = #{id} AND deleted_at IS NULL
     </update>
 
-    <delete id="deleteById" parameterType="java.lang.Long">
-        DELETE FROM todos
-        WHERE id = #{id}
-    </delete>
+    <update id="deleteById" parameterType="java.lang.Long">
+        UPDATE todos SET deleted_at = CURRENT_TIMESTAMP
+        WHERE id = #{id} AND deleted_at IS NULL
+    </update>
+
+    <update id="restoreById" parameterType="java.lang.Long">
+        UPDATE todos SET deleted_at = NULL
+        WHERE id = #{id} AND deleted_at IS NOT NULL
+    </update>
+
+    <update id="togglePin" parameterType="java.lang.Long">
+        UPDATE todos SET pinned = NOT pinned
+        WHERE id = #{id} AND deleted_at IS NULL
+    </update>
 </mapper>
